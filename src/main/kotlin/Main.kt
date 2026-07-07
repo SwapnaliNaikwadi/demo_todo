@@ -19,8 +19,6 @@ fun main() {
     DatabaseFactory.init()
 
     embeddedServer(Netty, port = 8080) {
-
-
         install(CORS) {
             anyHost() // For development only
 
