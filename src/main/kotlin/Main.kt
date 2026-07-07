@@ -19,14 +19,20 @@ fun main() {
     DatabaseFactory.init()
 
     embeddedServer(Netty, port = 8080) {
-        install(CORS) {
-            anyHost() // For development only
 
+
+        install(CORS) {
+            allowHost("localhost:5173")
+
+            allowMethod(HttpMethod.Options)
             allowMethod(HttpMethod.Get)
             allowMethod(HttpMethod.Post)
             allowMethod(HttpMethod.Put)
+            allowMethod(HttpMethod.Delete)
 
             allowHeader(HttpHeaders.ContentType)
+
+            allowNonSimpleContentTypes = true
         }
 
         install(ContentNegotiation) {

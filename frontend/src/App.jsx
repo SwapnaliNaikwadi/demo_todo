@@ -1,10 +1,12 @@
 import "./App.css";
-import { useEffect, useState } from "react";
+import {useEffect, useState} from "react";
 import api from "./api";
 
 function App() {
     const [todos, setTodos] = useState([]);
     const [title, setTitle] = useState("");
+    const [editingId, setEditingId] = useState(null);
+    const [editTitle, setEditTitle] = useState("");
 
     const loadTodos = async () => {
         try {
@@ -19,27 +21,30 @@ function App() {
         loadTodos();
     }, []);
 
-    // Add new todo
     const addTodo = async () => {
-        if (title.trim() === "") {
-            alert("Please enter a todo.");
+
+        const trimmedTitle = title.trim();
+
+        if (!trimmedTitle) {
             return;
         }
 
         try {
+
             await api.post("/todos", {
-                title,
+                title: trimmedTitle,
                 completed: false,
             });
 
             setTitle("");
             loadTodos();
+
         } catch (error) {
             console.error("Error adding todo:", error);
         }
+
     };
 
-    // Toggle completed
     const toggleTodo = async (todo) => {
         try {
             await api.put(`/todos/${todo.id}`, {
@@ -53,42 +58,122 @@ function App() {
         }
     };
 
+    const updateTodo = async (todo, newTitle) => {
+
+        const trimmedTitle = newTitle.trim();
+
+        if (!trimmedTitle) {
+            setEditingId(null);
+            return;
+        }
+
+        try {
+
+            await api.put(`/todos/${todo.id}`, {
+                title: trimmedTitle,
+                completed: todo.completed,
+            });
+
+            setEditingId(null);
+            loadTodos();
+
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const deleteTodo = async (id) => {
+        try {
+            await api.delete(`/todos/${id}`);
+            loadTodos();
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
     return (
         <div className="container">
             <h2>Todo List</h2>
 
-            <div className="todo-form">
+            <form
+                className="todo-form"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    addTodo();
+                }}
+            >
                 <input
                     type="text"
                     placeholder="Enter Todo..."
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+                    onChange={(e) => {
+                        const value = e.target.value;
+
+                        if (value.startsWith(" ")) return;
+
+                        setTitle(value);
+                    }}
+
                 />
 
-                <button onClick={addTodo}>Add</button>
-            </div>
+                <button>Add</button>
+            </form>
 
             <ul className="todo-list">
                 {todos.length === 0 ? (
                     <p className="empty">No Todos Found</p>
                 ) : (
                     todos.map((todo) => (
-                        <li onClick={() => toggleTodo(todo)} className="todo-item" key={todo.id}>
+                        <li className="todo-item" key={todo.id}>
+
                             <input
                                 type="checkbox"
                                 checked={todo.completed}
                                 onChange={() => toggleTodo(todo)}
                             />
 
-                            <span
-                                className={
-                                    todo.completed
-                                        ? "todo-text completed"
-                                        : "todo-text"
-                                }
+                            {editingId === todo.id ? (
+
+                                <input
+                                    className="edit-input"
+                                    autoFocus
+                                    value={editTitle}
+                                    onChange={(e) => setEditTitle(e.target.value)}
+                                    onBlur={() => updateTodo(todo, editTitle)}
+                                    onKeyDown={(e) => {
+
+                                        if (e.key === "Enter") {
+                                            updateTodo(todo, editTitle);
+                                        }
+
+                                        if (e.key === "Escape") {
+                                            setEditingId(null);
+                                        }
+
+                                    }}
+                                />
+
+                            ) : (
+
+                                <span
+                                    className={todo.completed ? "todo-text completed" : "todo-text"}
+                                    onClick={() => {
+                                        setEditingId(todo.id);
+                                        setEditTitle(todo.title);
+                                    }}
+                                >
+            {todo.title}
+        </span>
+
+                            )}
+
+                            <button
+                                className="delete-btn"
+                                onClick={() => deleteTodo(todo.id)}
                             >
-              {todo.title}
-            </span>
+                                ✕
+                            </button>
+
                         </li>
                     ))
                 )}

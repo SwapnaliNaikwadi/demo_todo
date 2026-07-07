@@ -12,6 +12,7 @@ import io.ktor.server.routing.route
 import models.Todo
 import repository.TodoRepository
 import io.ktor.server.routing.put
+import io.ktor.server.routing.delete
 
 fun Route.todoRoutes() {
 
@@ -20,33 +21,32 @@ fun Route.todoRoutes() {
     route("/todos") {
 
         get {
-
             call.respond(repo.getAll())
-
         }
 
         post {
-
             val todo = call.receive<Todo>()
-
             repo.add(todo)
-
             call.respond(HttpStatusCode.Created)
-
         }
 
         put("/{id}") {
-
             val id = call.parameters["id"]!!.toInt()
-
             val todo = call.receive<Todo>()
-
-            repo.update(id,todo)
-
+            repo.update(id, todo)
             call.respond(HttpStatusCode.OK)
+        }
 
+        delete("/{id}") {
+            try {
+                val id = call.parameters["id"]!!.toInt()
+                repo.delete(id)
+                call.respond(HttpStatusCode.OK)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                call.respond(HttpStatusCode.InternalServerError)
+            }
         }
 
     }
-
 }
